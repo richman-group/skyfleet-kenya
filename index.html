@@ -1,0 +1,1980 @@
+<!DOCTYPE html>
+<html lang="fr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SkyFleet</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --primary: #0f2942;
+      --accent: #0ea5e9;
+      --success: #16a34a;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 40px; }
+
+    /* Connexion plein écran directement sur l'arrière-plan (sans boîte de dialogue) */
+    #auth-screen {
+      min-height: 100vh;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 28px 22px;
+      color: #ffffff;
+      background:
+        linear-gradient(180deg, rgba(8, 21, 36, 0.72) 0%, rgba(15, 41, 66, 0.86) 55%, rgba(6, 15, 26, 0.96) 100%),
+        radial-gradient(circle at 20% 20%, rgba(250, 204, 21, 0.22), transparent 45%),
+        radial-gradient(circle at 85% 30%, rgba(14, 165, 233, 0.28), transparent 50%),
+        #0b1d30;
+    }
+    .auth-top-bar {
+      width: 100%;
+      max-width: 520px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .lang-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.1);
+      padding: 4px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+    .lang-btn {
+      border: none;
+      background: transparent;
+      color: #e2e8f0;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .lang-btn.active {
+      background: #facc15;
+      color: #0f2942;
+    }
+    .auth-canvas {
+      width: 100%;
+      max-width: 460px;
+      margin: 24px auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .auth-brand-inline {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .auth-brand-inline .auth-logo {
+      width: 64px;
+      height: 64px;
+      flex-shrink: 0;
+      filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.35));
+    }
+    .auth-brand-inline h1 {
+      font-size: 1.7rem;
+      color: #ffffff;
+      letter-spacing: 0.3px;
+    }
+    .auth-mode-switch {
+      display: inline-flex;
+      gap: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+      padding-bottom: 10px;
+    }
+    .auth-mode-btn {
+      border: none;
+      background: transparent;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #cbd5e1;
+      cursor: pointer;
+    }
+    .auth-mode-btn.active {
+      background: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+    }
+    .auth-fields {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .auth-canvas label {
+      color: #e2e8f0;
+      font-size: 0.8rem;
+    }
+    .auth-canvas input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+      font-size: 0.94rem;
+      outline: none;
+    }
+    .auth-canvas input::placeholder {
+      color: rgba(226, 232, 240, 0.65);
+    }
+    .auth-canvas input:focus {
+      border-color: #facc15;
+      background: rgba(255, 255, 255, 0.16);
+    }
+    .auth-submit-btn {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 12px;
+      border: none;
+      background: #facc15;
+      color: #0f2942;
+      font-size: 0.96rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .auth-submit-btn:hover {
+      background: #fde047;
+    }
+    .auth-guest-btn {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.26);
+      background: transparent;
+      color: #f8fafc;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .auth-actions-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-top: 2px;
+    }
+    .auth-link-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .auth-create-link {
+      color: #facc15;
+    }
+    .auth-create-link:hover {
+      color: #fde047;
+    }
+    .auth-help-link {
+      color: #7dd3fc;
+    }
+    .auth-help-link:hover {
+      color: #bae6fd;
+    }
+    .auth-help-panel {
+      display: none;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(14, 165, 233, 0.14);
+      border: 1px solid rgba(125, 211, 252, 0.35);
+      color: #e0f2fe;
+      font-size: 0.82rem;
+      line-height: 1.5;
+    }
+    .auth-help-panel.open {
+      display: block;
+    }
+    .auth-status-msg {
+      min-height: 18px;
+      font-size: 0.82rem;
+      color: #fde68a;
+    }
+    .auth-bottom-bar {
+      width: 100%;
+      max-width: 520px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      padding-top: 12px;
+    }
+    .net-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+      margin-right: 6px;
+    }
+    .net-dot.offline {
+      background: #f59e0b;
+    }
+
+    #app-shell {
+      display: none;
+    }
+    .user-chip {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #fff;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .logout-btn {
+      background: rgba(239, 68, 68, 0.22);
+      border: 1px solid rgba(248, 113, 113, 0.5);
+      color: #fecaca;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .header-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .badge {
+      background: rgba(14, 165, 233, 0.25);
+      border: 1px solid var(--accent);
+      color: #bae6fd;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      display: inline-flex;
+      align-items: center;
+    }
+    .mode-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      background: #fef3c7;
+      color: #92400e;
+    }
+    .mode-pill.cloud {
+      background: #dcfce7;
+      color: #166534;
+    }
+    .container { max-width: 1100px; margin: 20px auto; padding: 0 16px; }
+
+    /* Barre d'icônes (navigation par icônes sans texte sur les boutons) */
+    .icon-nav-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+      background: var(--surface);
+      padding: 10px 14px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 6px rgba(15, 41, 66, 0.05);
+    }
+    .icon-tab-btn {
+      flex: 1;
+      min-width: 54px;
+      height: 52px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      background: #f8fafc;
+      color: var(--primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .icon-tab-btn:hover {
+      background: #e0f2fe;
+    }
+    .icon-tab-btn.active {
+      background: var(--primary);
+      color: #facc15;
+      border-color: var(--primary);
+    }
+
+    /* Boutons d'action sous forme d'icônes uniquement */
+    .icon-action-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      border: none;
+      background: var(--accent);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .icon-action-btn:hover {
+      background: #0284c7;
+    }
+    .icon-action-secondary {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #f1f5f9;
+      color: var(--primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .icon-action-danger {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid #fecaca;
+      background: #fff5f5;
+      color: var(--danger);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .section { display: none; }
+    .section.active { display: block; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      padding: 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .kpi-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .kpi-icon-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: #f1f5f9;
+      color: var(--primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .kpi-card .label { font-size: 0.82rem; color: var(--muted); font-weight: 600; }
+    .kpi-card .value { font-size: 1.45rem; font-weight: 700; color: var(--primary); }
+    .kpi-card .sub { font-size: 0.78rem; color: var(--success); margin-top: 4px; }
+    .card {
+      background: var(--surface);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      padding: 18px;
+      margin-bottom: 18px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      color: var(--primary);
+    }
+    .card-head h2 { font-size: 1.05rem; color: var(--primary); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    th { background: #f8fafc; color: var(--muted); font-weight: 600; }
+    .status-pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      display: inline-block;
+    }
+    .paid { background: #dcfce7; color: var(--success); }
+    .partial { background: #fef3c7; color: var(--warning); }
+    .unpaid { background: #fee2e2; color: var(--danger); }
+    form.grid-form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+    input, select {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.9rem;
+      background: #fff;
+      color: var(--text);
+    }
+    .guide-box {
+      background: #f0f9ff;
+      border-left: 4px solid var(--accent);
+      padding: 14px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      line-height: 1.55;
+      margin-bottom: 14px;
+    }
+    .guide-box code {
+      background: #e0f2fe;
+      padding: 2px 5px;
+      border-radius: 4px;
+      font-family: monospace;
+    }
+    .table-wrap { overflow-x: auto; }
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .logo-svg {
+      width: 48px;
+      height: 48px;
+      flex-shrink: 0;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.25));
+    }
+    .brand-title-row h1 {
+      font-size: 1.3rem;
+      letter-spacing: 0.3px;
+    }
+    .footer-bar {
+      max-width: 1100px;
+      margin: 32px auto 0;
+      padding: 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+    .toast {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      background: var(--primary);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+      display: none;
+      z-index: 999;
+    }
+  </style>
+</head>
+<body>
+
+<!-- CONNEXION DIRECTEMENT SUR L'ARRIÈRE-PLAN (SANS BOÎTE DE DIALOGUE) -->
+<section id="auth-screen" aria-label="Connexion SkyFleet" style="display: flex;">
+  <div class="auth-top-bar">
+    <div style="display:flex; align-items:center; gap:6px; font-size:0.8rem;">
+      <span id="auth-net-dot" class="net-dot"></span>
+      <span id="auth-net-text">En ligne</span>
+    </div>
+    <div class="lang-group" role="group" aria-label="Langue">
+      <button type="button" class="lang-btn active" data-lang="fr" onclick="setLanguage('fr')">FR</button>
+      <button type="button" class="lang-btn" data-lang="en" onclick="setLanguage('en')">EN</button>
+      <button type="button" class="lang-btn" data-lang="sw" onclick="setLanguage('sw')">SW</button>
+    </div>
+  </div>
+
+  <div class="auth-canvas">
+    <div class="auth-brand-inline">
+      <svg class="auth-logo" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Logo SkyFleet">
+        <defs>
+          <clipPath id="authCircleClip">
+            <circle cx="50" cy="50" r="46"></circle>
+          </clipPath>
+        </defs>
+        <circle cx="50" cy="50" r="46" fill="#facc15" stroke="#ffffff" stroke-width="4"></circle>
+        <g clip-path="url(#authCircleClip)">
+          <rect x="0" y="72" width="100" height="28" fill="#eab308" opacity="0.45"></rect>
+          <g fill="#0f2942" opacity="0.88" transform="translate(36, 26)">
+            <rect x="2" y="4" width="54" height="36" rx="5"></rect>
+            <rect x="7" y="9" width="10" height="11" rx="1.5" fill="#facc15" opacity="0.85"></rect>
+            <rect x="20" y="9" width="9" height="11" rx="1.5" fill="#facc15" opacity="0.85"></rect>
+            <rect x="32" y="9" width="9" height="11" rx="1.5" fill="#facc15" opacity="0.85"></rect>
+            <rect x="44" y="9" width="8" height="11" rx="1.5" fill="#facc15" opacity="0.85"></rect>
+            <circle cx="14" cy="40" r="6.5" fill="#0f2942" stroke="#ffffff" stroke-width="1.5"></circle>
+            <circle cx="14" cy="40" r="2.5" fill="#facc15"></circle>
+            <circle cx="44" cy="40" r="6.5" fill="#0f2942" stroke="#ffffff" stroke-width="1.5"></circle>
+            <circle cx="44" cy="40" r="2.5" fill="#facc15"></circle>
+          </g>
+          <g fill="#09192b" transform="translate(12, 38)">
+            <circle cx="14" cy="24" r="11.5" fill="none" stroke="#ffffff" stroke-width="2" opacity="0.85"></circle>
+            <circle cx="46" cy="24" r="11.5" fill="none" stroke="#ffffff" stroke-width="2" opacity="0.85"></circle>
+            <circle cx="14" cy="24" r="10.5" fill="#09192b"></circle>
+            <circle cx="14" cy="24" r="4.5" fill="#facc15"></circle>
+            <circle cx="46" cy="24" r="10.5" fill="#09192b"></circle>
+            <circle cx="46" cy="24" r="4.5" fill="#facc15"></circle>
+            <path d="M14 24 L25 14 L38 14 L46 24 L42 24 L35 16 L27 16 L18 25 Z" fill="#09192b"></path>
+            <path d="M21 12 L32 12 L34 15 L20 15 Z" fill="#09192b"></path>
+            <path d="M36 14 L40 6 L45 6 L45 9 L41 9 L38 15 Z" fill="#09192b"></path>
+            <circle cx="46" cy="8" r="2.8" fill="#ffffff"></circle>
+          </g>
+        </g>
+      </svg>
+      <div>
+        <h1>SkyFleet</h1>
+      </div>
+    </div>
+
+    <div class="auth-mode-switch" role="tablist">
+      <button type="button" id="tab-auth-email" class="auth-mode-btn active" onclick="setAuthMethod('email')">Email</button>
+      <button type="button" id="tab-auth-phone" class="auth-mode-btn" onclick="setAuthMethod('phone')" data-i18n="auth_phone_tab">Téléphone / ID</button>
+    </div>
+
+    <form id="login-form" onsubmit="handleAuthLogin(event)">
+      <div class="auth-fields">
+        <div id="field-email-group">
+          <label for="auth-email" data-i18n="lbl_email">Email</label>
+          <input type="email" id="auth-email" placeholder="name@example.com" autocomplete="email">
+        </div>
+        <div id="field-phone-group" style="display:none;">
+          <label for="auth-phone" data-i18n="lbl_phone">Téléphone / ID</label>
+          <input type="text" id="auth-phone" placeholder="+254 712 345 678" autocomplete="tel">
+        </div>
+        <div>
+          <label for="auth-passcode" data-i18n="lbl_pass">Code / Mot de passe</label>
+          <input type="password" id="auth-passcode" placeholder="••••••••" required="">
+        </div>
+        <div id="field-confirm-group" style="display:none;">
+          <label for="auth-passcode-confirm" data-i18n="lbl_pass_confirm">Confirmer le mot de passe</label>
+          <input type="password" id="auth-passcode-confirm" placeholder="••••••••">
+        </div>
+      </div>
+
+      <div id="auth-status-msg" class="auth-status-msg" role="status" aria-live="polite"></div>
+
+      <button type="submit" id="auth-submit-btn" class="auth-submit-btn" style="margin-top:6px;" data-i18n="btn_login">Connexion</button>
+
+      <div class="auth-actions-row">
+        <button type="button" id="toggle-register-btn" class="auth-link-btn auth-create-link" onclick="toggleRegisterMode()" data-i18n="link_create_account">Créer un compte</button>
+        <button type="button" id="toggle-help-btn" class="auth-link-btn auth-help-link" onclick="toggleHelpPanel()" data-i18n="link_need_help">Besoin d'aide</button>
+      </div>
+    </form>
+
+    <div id="auth-help-panel" class="auth-help-panel" aria-live="polite">
+      <p id="help-text-content" data-i18n="help_text">Choisissez Email ou Téléphone / ID, utilisez « Créer un compte » pour inscrire votre accès, ou lancez « Démo rapide » pour tester hors ligne.</p>
+    </div>
+
+    <button type="button" class="auth-guest-btn" onclick="enterInstantDemo()" data-i18n="btn_demo">Démo rapide</button>
+  </div>
+
+  <div class="auth-bottom-bar">
+    <span id="auth-sync-hint" data-i18n="sync_auto">Synchro auto</span>
+    <span style="display:inline-flex; align-items:center; gap:5px; font-weight:600; color:#facc15;">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"></circle>
+        <path d="M14.83 9.17a4 4 0 1 0 0 5.66"></path>
+      </svg>
+      <span>2026 Sky High Tech LTD</span>
+    </span>
+  </div>
+</section>
+
+<div id="app-shell" style="display: none;">
+
+<header>
+  <div class="brand-left">
+    <svg class="logo-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Logo SkyFleet">
+      <defs>
+        <clipPath id="skyfleetCircleClip">
+          <circle cx="50" cy="50" r="46"></circle>
+        </clipPath>
+      </defs>
+      <circle cx="50" cy="50" r="46" fill="#facc15" stroke="#ffffff" stroke-width="4"></circle>
+      <g clip-path="url(#skyfleetCircleClip)">
+        <rect x="0" y="72" width="100" height="28" fill="#eab308" opacity="0.45"></rect>
+        <g fill="#0f2942" opacity="0.88" transform="translate(36, 26)">
+          <rect x="2" y="4" width="54" height="36" rx="5"></rect>
+          <rect x="7" y="9" width="10" height="11" rx="1.5" fill="#facc15" opacity="0.85"></rect>
+          <rect x="20" y="9" width="9" height="11" rx="1.5" fill="#facc15" opacity="0.85"></rect>
+          <rect x="32" y="9" width="9" height="11" rx="1.5" fill="#facc15" opacity="0.85"></rect>
+          <rect x="44" y="9" width="8" height="11" rx="1.5" fill="#facc15" opacity="0.85"></rect>
+          <circle cx="14" cy="40" r="6.5" fill="#0f2942" stroke="#ffffff" stroke-width="1.5"></circle>
+          <circle cx="14" cy="40" r="2.5" fill="#facc15"></circle>
+          <circle cx="44" cy="40" r="6.5" fill="#0f2942" stroke="#ffffff" stroke-width="1.5"></circle>
+          <circle cx="44" cy="40" r="2.5" fill="#facc15"></circle>
+        </g>
+        <g fill="#09192b" transform="translate(12, 38)">
+          <circle cx="14" cy="24" r="11.5" fill="none" stroke="#ffffff" stroke-width="2" opacity="0.85"></circle>
+          <circle cx="46" cy="24" r="11.5" fill="none" stroke="#ffffff" stroke-width="2" opacity="0.85"></circle>
+          <circle cx="14" cy="24" r="10.5" fill="#09192b"></circle>
+          <circle cx="14" cy="24" r="4.5" fill="#facc15"></circle>
+          <circle cx="46" cy="24" r="10.5" fill="#09192b"></circle>
+          <circle cx="46" cy="24" r="4.5" fill="#facc15"></circle>
+          <path d="M14 24 L25 14 L38 14 L46 24 L42 24 L35 16 L27 16 L18 25 Z" fill="#09192b"></path>
+          <path d="M21 12 L32 12 L34 15 L20 15 Z" fill="#09192b"></path>
+          <path d="M36 14 L40 6 L45 6 L45 9 L41 9 L38 15 Z" fill="#09192b"></path>
+          <circle cx="46" cy="8" r="2.8" fill="#ffffff"></circle>
+        </g>
+      </g>
+    </svg>
+    <div class="brand-title-row">
+      <h1>SkyFleet</h1>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="lang-group" role="group" aria-label="Langue">
+      <button type="button" class="lang-btn active" data-lang="fr" onclick="setLanguage('fr')">FR</button>
+      <button type="button" class="lang-btn" data-lang="en" onclick="setLanguage('en')">EN</button>
+      <button type="button" class="lang-btn" data-lang="sw" onclick="setLanguage('sw')">SW</button>
+    </div>
+    <span id="net-indicator" class="badge"><span id="net-dot" class="net-dot"></span><span id="net-label">En ligne</span></span>
+    <span id="mode-indicator" class="mode-pill">Local</span>
+    <span id="session-user-chip" class="user-chip">User</span>
+    <button type="button" class="logout-btn" onclick="logoutToLanding()" aria-label="Déconnexion" title="Déconnexion">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+        <polyline points="16 17 21 12 16 7"></polyline>
+        <line x1="21" y1="12" x2="9" y2="12"></line>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<div class="container">
+  <!-- Boutons de navigation sous forme d'icônes uniquement -->
+  <nav class="icon-nav-bar" aria-label="Sections">
+    <button type="button" class="icon-tab-btn active" onclick="switchTab('dashboard', this)" aria-label="Tableau de bord" title="Tableau de bord">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="3" width="7" height="9" rx="1"></rect>
+        <rect x="14" y="3" width="7" height="5" rx="1"></rect>
+        <rect x="14" y="12" width="7" height="9" rx="1"></rect>
+        <rect x="3" y="16" width="7" height="5" rx="1"></rect>
+      </svg>
+    </button>
+    <button type="button" class="icon-tab-btn" onclick="switchTab('remittances', this)" aria-label="Paiements M-Pesa" title="M-Pesa">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="5" y="2" width="14" height="20" rx="2"></rect>
+        <line x1="12" y1="18" x2="12.01" y2="18"></line>
+        <path d="M9 8h6"></path>
+        <path d="M9 12h4"></path>
+      </svg>
+    </button>
+    <button type="button" class="icon-tab-btn" onclick="switchTab('fleet', this)" aria-label="Flotte" title="Flotte">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="6" cy="17" r="3"></circle>
+        <circle cx="18" cy="17" r="3"></circle>
+        <path d="M6 17l3-7h5l2 4"></path>
+        <path d="M13 10l2-4h3"></path>
+      </svg>
+    </button>
+    <button type="button" class="icon-tab-btn" onclick="switchTab('expenses', this)" aria-label="Entretien" title="Entretien">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+      </svg>
+    </button>
+    <button type="button" class="icon-tab-btn" onclick="switchTab('deploy', this)" aria-label="Cloud &amp; GitHub" title="Cloud">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path>
+      </svg>
+    </button>
+  </nav>
+
+  <!-- TAB 1: DASHBOARD -->
+  <div id="dashboard" class="section active">
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-card-top">
+          <span class="label" data-i18n="kpi_collected">Encaissé</span>
+          <span class="kpi-icon-badge">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+          </span>
+        </div>
+        <div class="value" id="kpi-collected">1 700 KES</div>
+        <div class="sub" id="kpi-expected-sub">3 200 KES</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-card-top">
+          <span class="label" data-i18n="kpi_arrears">Arriérés</span>
+          <span class="kpi-icon-badge" style="color:var(--danger); background:#fee2e2;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="12"></line>
+              <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+          </span>
+        </div>
+        <div class="value" style="color: var(--danger);" id="kpi-arrears">1 500 KES</div>
+        <div class="sub" style="color: var(--muted);" data-i18n="kpi_arrears_sub">Reste</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-card-top">
+          <span class="label" data-i18n="kpi_expenses">Dépenses</span>
+          <span class="kpi-icon-badge" style="color:var(--warning); background:#fef3c7;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+            </svg>
+          </span>
+        </div>
+        <div class="value" style="color: var(--warning);" id="kpi-expenses">850 KES</div>
+        <div class="sub" style="color: var(--muted);" data-i18n="kpi_expenses_sub">Garage</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-card-top">
+          <span class="label" data-i18n="kpi_profit">Net</span>
+          <span class="kpi-icon-badge" style="color:var(--success); background:#dcfce7;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="12" y1="1" x2="12" y2="23"></line>
+              <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+            </svg>
+          </span>
+        </div>
+        <div class="value" style="color: var(--success);" id="kpi-profit">850 KES</div>
+        <div class="sub" id="kpi-vehicles-count">3</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="5" y="2" width="14" height="20" rx="2"></rect>
+          <line x1="9" y1="8" x2="15" y2="8"></line>
+        </svg>
+        <h2 data-i18n="tbl_mpesa_title">tbl_mpesa_title</h2>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th data-i18n="th_date">Date</th>
+              <th data-i18n="th_plate">Plaque</th>
+              <th data-i18n="th_driver">Chauffeur</th>
+              <th data-i18n="th_expected">Cible</th>
+              <th data-i18n="th_paid">Payé</th>
+              <th data-i18n="th_due">Reste</th>
+              <th>M-Pesa</th>
+              <th data-i18n="th_status">Statut</th>
+            </tr>
+          </thead>
+          <tbody id="dashboard-table-body">
+        <tr>
+          <td>2026-11-28</td>
+          <td><strong>KMFX 123A</strong></td>
+          <td>Kamau Njoroge</td>
+          <td>1 000</td>
+          <td>1 000</td>
+          <td style="color:inherit; font-weight:600;">0</td>
+          <td><code>QK89A12B</code></td>
+          <td><span class="status-pill paid">OK</span></td>
+        </tr>
+        <tr>
+          <td>2026-11-28</td>
+          <td><strong>KMGD 890C</strong></td>
+          <td>Brian Ochieng</td>
+          <td>1 000</td>
+          <td>700</td>
+          <td style="color:var(--danger); font-weight:600;">300</td>
+          <td><code>QK89C44M</code></td>
+          <td><span class="status-pill partial">Partiel</span></td>
+        </tr>
+        <tr>
+          <td>2026-11-28</td>
+          <td><strong>KMHA 451D</strong></td>
+          <td>Peter Mutua</td>
+          <td>1 200</td>
+          <td>0</td>
+          <td style="color:var(--danger); font-weight:600;">1 200</td>
+          <td><code>-</code></td>
+          <td><span class="status-pill unpaid">Non payé</span></td>
+        </tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: REMITTANCES (M-PESA) -->
+  <div id="remittances" class="section">
+    <div class="card">
+      <div class="card-head">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="5" y="2" width="14" height="20" rx="2"></rect>
+          <path d="M9 10h6"></path>
+        </svg>
+        <h2>M-Pesa</h2>
+      </div>
+      <form class="grid-form" onsubmit="addRemittance(event)">
+        <div>
+          <label data-i18n="th_plate">Plaque</label>
+          <select id="rem-vehicle" required=""><option value="V1">KMFX 123A (1000 KES)</option><option value="V2">KMGD 890C (1000 KES)</option><option value="V3">KMHA 451D (1200 KES)</option></select>
+        </div>
+        <div>
+          <label data-i18n="th_date">Date</label>
+          <input type="date" id="rem-date" required="">
+        </div>
+        <div>
+          <label data-i18n="th_paid">Payé</label>
+          <input type="number" id="rem-paid" placeholder="1000" min="0" required="">
+        </div>
+        <div>
+          <label>M-Pesa</label>
+          <input type="text" id="rem-mpesa" placeholder="QK89X72P" required="">
+        </div>
+        <div>
+          <button type="submit" class="icon-action-btn" aria-label="Valider" title="Valider">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th data-i18n="th_date">Date</th>
+              <th data-i18n="th_plate">Plaque</th>
+              <th data-i18n="th_driver">Chauffeur</th>
+              <th data-i18n="th_expected">Cible</th>
+              <th data-i18n="th_paid">Payé</th>
+              <th data-i18n="th_due">Reste</th>
+              <th>M-Pesa</th>
+              <th data-i18n="th_status">Statut</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="remittances-table-body">
+        <tr>
+          <td>2026-11-28</td>
+          <td><strong>KMFX 123A</strong></td>
+          <td>Kamau Njoroge</td>
+          <td>1 000</td>
+          <td>1 000</td>
+          <td>0</td>
+          <td><code>QK89A12B</code></td>
+          <td><span class="status-pill paid">OK</span></td>
+          <td><button type="button" class="icon-action-danger" onclick="deleteRemittance('R1')" aria-label="Supprimer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14H6L5 6"></path></svg></button></td>
+        </tr>
+        <tr>
+          <td>2026-11-28</td>
+          <td><strong>KMGD 890C</strong></td>
+          <td>Brian Ochieng</td>
+          <td>1 000</td>
+          <td>700</td>
+          <td>300</td>
+          <td><code>QK89C44M</code></td>
+          <td><span class="status-pill partial">Partiel</span></td>
+          <td><button type="button" class="icon-action-danger" onclick="deleteRemittance('R2')" aria-label="Supprimer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14H6L5 6"></path></svg></button></td>
+        </tr>
+        <tr>
+          <td>2026-11-28</td>
+          <td><strong>KMHA 451D</strong></td>
+          <td>Peter Mutua</td>
+          <td>1 200</td>
+          <td>0</td>
+          <td>1 200</td>
+          <td><code>-</code></td>
+          <td><span class="status-pill unpaid">Non payé</span></td>
+          <td><button type="button" class="icon-action-danger" onclick="deleteRemittance('R3')" aria-label="Supprimer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14H6L5 6"></path></svg></button></td>
+        </tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: FLEET & DRIVERS -->
+  <div id="fleet" class="section">
+    <div class="card">
+      <div class="card-head">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="6" cy="17" r="3"></circle>
+          <circle cx="18" cy="17" r="3"></circle>
+          <path d="M6 17l3-7h5l2 4"></path>
+        </svg>
+        <h2 data-i18n="nav_fleet">nav_fleet</h2>
+      </div>
+      <form class="grid-form" onsubmit="addVehicle(event)">
+        <div>
+          <label data-i18n="th_plate">Plaque</label>
+          <input type="text" id="veh-plate" placeholder="KMFX 412B" required="">
+        </div>
+        <div>
+          <label data-i18n="th_model">Modèle</label>
+          <input type="text" id="veh-model" placeholder="Boxer BM150" required="">
+        </div>
+        <div>
+          <label data-i18n="th_driver">Chauffeur</label>
+          <input type="text" id="veh-driver" placeholder="Brian Ochieng" required="">
+        </div>
+        <div>
+          <label data-i18n="th_phone">Téléphone</label>
+          <input type="text" id="veh-phone" placeholder="0712345678" required="">
+        </div>
+        <div>
+          <label data-i18n="th_expected">Cible</label>
+          <input type="number" id="veh-target" value="1000" min="100" required="">
+        </div>
+        <div>
+          <button type="submit" class="icon-action-btn" aria-label="Ajouter" title="Ajouter">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th data-i18n="th_plate">Plaque</th>
+              <th data-i18n="th_model">Modèle</th>
+              <th data-i18n="th_driver">Chauffeur</th>
+              <th data-i18n="th_phone">Téléphone</th>
+              <th data-i18n="th_expected">Cible</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="fleet-table-body">
+        <tr>
+          <td><strong>KMFX 123A</strong></td>
+          <td>Boxer BM150</td>
+          <td>Kamau Njoroge</td>
+          <td>0712 345 678</td>
+          <td>1 000</td>
+          <td><button type="button" class="icon-action-danger" onclick="deleteVehicle('V1')" aria-label="Supprimer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14H6L5 6"></path></svg></button></td>
+        </tr>
+        <tr>
+          <td><strong>KMGD 890C</strong></td>
+          <td>TVS HLX 150</td>
+          <td>Brian Ochieng</td>
+          <td>0722 987 654</td>
+          <td>1 000</td>
+          <td><button type="button" class="icon-action-danger" onclick="deleteVehicle('V2')" aria-label="Supprimer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14H6L5 6"></path></svg></button></td>
+        </tr>
+        <tr>
+          <td><strong>KMHA 451D</strong></td>
+          <td>Captain 150</td>
+          <td>Peter Mutua</td>
+          <td>0733 456 789</td>
+          <td>1 200</td>
+          <td><button type="button" class="icon-action-danger" onclick="deleteVehicle('V3')" aria-label="Supprimer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14H6L5 6"></path></svg></button></td>
+        </tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 4: EXPENSES -->
+  <div id="expenses" class="section">
+    <div class="card">
+      <div class="card-head">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+        </svg>
+        <h2 data-i18n="kpi_expenses">Dépenses</h2>
+      </div>
+      <form class="grid-form" onsubmit="addExpense(event)">
+        <div>
+          <label data-i18n="th_plate">Plaque</label>
+          <select id="exp-vehicle" required=""><option value="V1">KMFX 123A</option><option value="V2">KMGD 890C</option><option value="V3">KMHA 451D</option></select>
+        </div>
+        <div>
+          <label data-i18n="th_date">Date</label>
+          <input type="date" id="exp-date" required="">
+        </div>
+        <div>
+          <label data-i18n="th_category">Catégorie</label>
+          <select id="exp-category">
+            <option value="Vidange / Service">Vidange</option>
+            <option value="Pneus / Freins">Pneus</option>
+            <option value="Réparation Garage">Garage</option>
+            <option value="Assurance NTSA">NTSA</option>
+          </select>
+        </div>
+        <div>
+          <label data-i18n="th_amount">Montant</label>
+          <input type="number" id="exp-amount" placeholder="1500" min="1" required="">
+        </div>
+        <div>
+          <button type="submit" class="icon-action-btn" aria-label="Ajouter" title="Ajouter">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th data-i18n="th_date">Date</th>
+              <th data-i18n="th_plate">Plaque</th>
+              <th data-i18n="th_category">Catégorie</th>
+              <th data-i18n="th_amount">Montant</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="expenses-table-body">
+        <tr>
+          <td>2026-11-28</td>
+          <td><strong>KMFX 123A</strong></td>
+          <td>Vidange / Service</td>
+          <td>850</td>
+          <td><button type="button" class="icon-action-danger" onclick="deleteExpense('E1')" aria-label="Supprimer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14H6L5 6"></path></svg></button></td>
+        </tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 5: SUPABASE & GITHUB -->
+  <div id="deploy" class="section">
+    <div class="card">
+      <div class="card-head">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path>
+        </svg>
+        <h2>Supabase</h2>
+      </div>
+      <form class="grid-form" onsubmit="saveSupabaseConfig(event)">
+        <div>
+          <label>Supabase URL</label>
+          <input type="url" id="sb-url" placeholder="https://xxxx.supabase.co">
+        </div>
+        <div>
+          <label>Supabase Anon Key</label>
+          <input type="text" id="sb-key" placeholder="eyJhbGciOi...">
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button type="submit" class="icon-action-btn" aria-label="Connecter" title="Connecter">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+            </svg>
+          </button>
+          <button type="button" class="icon-action-secondary" onclick="disconnectSupabase()" aria-label="Local" title="Local">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+              <line x1="8" y1="21" x2="16" y2="21"></line>
+              <line x1="12" y1="17" x2="12" y2="21"></line>
+            </svg>
+          </button>
+          <button type="button" class="icon-action-secondary" onclick="syncFromCloud()" aria-label="Sync" title="Sync">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <polyline points="1 20 1 14 7 14"></polyline>
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+            </svg>
+          </button>
+          <button type="button" class="icon-action-danger" onclick="resetDemoData()" aria-label="Reset" title="Reset">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6l-1 14H6L5 6"></path>
+            </svg>
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="guide-box">
+        <p><code>index.html</code> → GitHub Pages (<code>main</code>) + Supabase Auth &amp; SQL (<code>vehicles</code>, <code>remittances</code>, <code>expenses</code>).</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer class="footer-bar">
+  <div style="display:flex; align-items:center; gap:8px;">
+    <svg width="24" height="24" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <circle cx="50" cy="50" r="46" fill="#facc15" stroke="#0f2942" stroke-width="5"></circle>
+      <rect x="40" y="34" width="44" height="28" rx="4" fill="#0f2942" opacity="0.85"></rect>
+      <circle cx="25" cy="64" r="10" fill="#09192b"></circle>
+      <circle cx="55" cy="64" r="10" fill="#09192b"></circle>
+      <path d="M25 64 L35 52 L48 52 L55 64 L44 55 L36 55 Z" fill="#09192b"></path>
+    </svg>
+    <span><strong>Sky High Tech LTD</strong></span>
+  </div>
+  <div style="display:flex; align-items:center; gap:6px; font-weight:600; color:var(--primary);">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="12" cy="12" r="10"></circle>
+      <path d="M14.83 9.17a4 4 0 1 0 0 5.66"></path>
+    </svg>
+    <span>2026 Sky High Tech LTD</span>
+  </div>
+</footer>
+
+</div> <!-- /#app-shell -->
+
+<div id="toast" class="toast"></div>
+
+<script>
+  const todayStr = new Date().toISOString().split('T')[0];
+  const SESSION_KEY = 'skyfleet_active_session';
+  const PENDING_QUEUE_KEY = 'skyfleet_pending_queue';
+  const LANG_KEY = 'skyfleet_lang';
+  const ACCOUNTS_KEY = 'skyfleet_local_accounts';
+
+  const I18N = {
+    fr: {
+      online: 'En ligne',
+      offline: 'Hors ligne',
+      auth_phone_tab: 'Téléphone / ID',
+      lbl_email: 'Email',
+      lbl_phone: 'Téléphone / ID',
+      lbl_pass: 'Code / Mot de passe',
+      lbl_pass_confirm: 'Confirmer le mot de passe',
+      btn_login: 'Connexion',
+      btn_register: 'Créer un compte',
+      btn_demo: 'Démo rapide',
+      link_create_account: 'Créer un compte',
+      link_back_login: 'Déjà un compte ? Connexion',
+      link_need_help: "Besoin d'aide",
+      help_text: "Choisissez Email ou Téléphone / ID, utilisez « Créer un compte » pour inscrire votre accès, ou lancez « Démo rapide » pour tester hors ligne.",
+      err_pass_mismatch: 'Les mots de passe ne correspondent pas.',
+      err_account_exists: 'Ce compte existe déjà. Connectez-vous.',
+      msg_account_created: 'Compte créé.',
+      sync_auto: 'Synchro auto',
+      kpi_collected: 'Encaissé',
+      kpi_arrears: 'Arriérés',
+      kpi_arrears_sub: 'Reste',
+      kpi_expenses: 'Dépenses',
+      kpi_expenses_sub: 'Garage',
+      kpi_profit: 'Net',
+      th_date: 'Date',
+      th_plate: 'Plaque',
+      th_driver: 'Chauffeur',
+      th_expected: 'Cible',
+      th_paid: 'Payé',
+      th_due: 'Reste',
+      th_status: 'Statut',
+      th_model: 'Modèle',
+      th_phone: 'Téléphone',
+      th_category: 'Catégorie',
+      th_amount: 'Montant',
+      st_paid: 'OK',
+      st_partial: 'Partiel',
+      st_unpaid: 'Non payé'
+    },
+    en: {
+      online: 'Online',
+      offline: 'Offline',
+      auth_phone_tab: 'Phone / ID',
+      lbl_email: 'Email',
+      lbl_phone: 'Phone / ID',
+      lbl_pass: 'Passcode / Password',
+      lbl_pass_confirm: 'Confirm Password',
+      btn_login: 'Sign In',
+      btn_register: 'Create Account',
+      btn_demo: 'Quick Demo',
+      link_create_account: 'Create Account',
+      link_back_login: 'Have an account? Sign In',
+      link_need_help: 'Need Help',
+      help_text: "Choose Email or Phone / ID, click 'Create Account' to register first, or use 'Quick Demo' to test locally/offline.",
+      err_pass_mismatch: 'Passwords do not match.',
+      err_account_exists: 'Account already exists. Please sign in.',
+      msg_account_created: 'Account created.',
+      sync_auto: 'Auto Sync',
+      kpi_collected: 'Collected',
+      kpi_arrears: 'Arrears',
+      kpi_arrears_sub: 'Balance',
+      kpi_expenses: 'Expenses',
+      kpi_expenses_sub: 'Garage',
+      kpi_profit: 'Net',
+      th_date: 'Date',
+      th_plate: 'Plate',
+      th_driver: 'Driver',
+      th_expected: 'Target',
+      th_paid: 'Paid',
+      th_due: 'Due',
+      th_status: 'Status',
+      th_model: 'Model',
+      th_phone: 'Phone',
+      th_category: 'Category',
+      th_amount: 'Amount',
+      st_paid: 'Paid',
+      st_partial: 'Partial',
+      st_unpaid: 'Unpaid'
+    },
+    sw: {
+      online: 'Mtandaoni',
+      offline: 'Nje ya mtandao',
+      auth_phone_tab: 'Simu / ID',
+      lbl_email: 'Barua pepe',
+      lbl_phone: 'Simu / ID',
+      lbl_pass: 'Nenosiri',
+      lbl_pass_confirm: 'Thibitisha nenosiri',
+      btn_login: 'Ingia',
+      btn_register: 'Fungua akaunti',
+      btn_demo: 'Jaribio',
+      link_create_account: 'Fungua akaunti',
+      link_back_login: 'Una akaunti? Ingia',
+      link_need_help: 'Unahitaji msaada',
+      help_text: "Chagua Barua pepe au Simu / ID, tumia 'Fungua akaunti' kujisajili kwanza, au 'Jaribio' nje ya mtandao.",
+      err_pass_mismatch: 'Nenosiri hazifanani.',
+      err_account_exists: 'Akaunti ipo tayari. Tafadhali ingia.',
+      msg_account_created: 'Akaunti imeundwa.',
+      sync_auto: 'Usawazishaji',
+      kpi_collected: 'Imelipwa',
+      kpi_arrears: 'Malimbikizo',
+      kpi_arrears_sub: 'Salio',
+      kpi_expenses: 'Matumizi',
+      kpi_expenses_sub: 'Gereji',
+      kpi_profit: 'Faida',
+      th_date: 'Tarehe',
+      th_plate: 'Namba',
+      th_driver: 'Dereva',
+      th_expected: 'Lengo',
+      th_paid: 'Imelipwa',
+      th_due: 'Baki',
+      th_status: 'Hali',
+      th_model: 'Aina',
+      th_phone: 'Simu',
+      th_category: 'Kundi',
+      th_amount: 'Kiasi',
+      st_paid: 'Imelipwa',
+      st_partial: 'Sehemu',
+      st_unpaid: 'Haijalipwa'
+    }
+  };
+
+  let currentLang = localStorage.getItem(LANG_KEY) || 'fr';
+  let currentAuthMethod = 'email';
+  let isRegisterMode = false;
+  let activeSession = JSON.parse(localStorage.getItem(SESSION_KEY)) || null;
+  let pendingQueue = JSON.parse(localStorage.getItem(PENDING_QUEUE_KEY)) || [];
+  let localAccounts = JSON.parse(localStorage.getItem(ACCOUNTS_KEY)) || [];
+
+  function saveLocalAccounts() {
+    localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(localAccounts));
+  }
+
+  function t(key) {
+    return (I18N[currentLang] && I18N[currentLang][key]) || I18N.fr[key] || key;
+  }
+
+  function syncAuthModeUI() {
+    const confirmGroup = document.getElementById('field-confirm-group');
+    const confirmInput = document.getElementById('auth-passcode-confirm');
+    const submitBtn = document.getElementById('auth-submit-btn');
+    const toggleRegBtn = document.getElementById('toggle-register-btn');
+
+    if (confirmGroup) {
+      confirmGroup.style.display = isRegisterMode ? 'block' : 'none';
+    }
+    if (confirmInput) {
+      confirmInput.required = isRegisterMode;
+      if (!isRegisterMode) confirmInput.value = '';
+    }
+    if (submitBtn) {
+      submitBtn.textContent = isRegisterMode ? t('btn_register') : t('btn_login');
+    }
+    if (toggleRegBtn) {
+      toggleRegBtn.textContent = isRegisterMode ? t('link_back_login') : t('link_create_account');
+    }
+  }
+
+  function toggleRegisterMode() {
+    isRegisterMode = !isRegisterMode;
+    const statusEl = document.getElementById('auth-status-msg');
+    if (statusEl) statusEl.textContent = '';
+    syncAuthModeUI();
+  }
+
+  function toggleHelpPanel() {
+    const panel = document.getElementById('auth-help-panel');
+    if (panel) {
+      panel.classList.toggle('open');
+    }
+  }
+
+  function setLanguage(lang) {
+    currentLang = I18N[lang] ? lang : 'fr';
+    localStorage.setItem(LANG_KEY, currentLang);
+    document.documentElement.lang = currentLang;
+
+    document.querySelectorAll('.lang-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.lang === currentLang);
+    });
+
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const key = el.getAttribute('data-i18n');
+      el.textContent = t(key);
+    });
+
+    syncAuthModeUI();
+    updateNetworkStatusUI();
+    renderAll();
+  }
+
+  function savePendingQueue() {
+    localStorage.setItem(PENDING_QUEUE_KEY, JSON.stringify(pendingQueue));
+  }
+
+  function updateNetworkStatusUI() {
+    const online = navigator.onLine;
+    const label = online ? t('online') : t('offline');
+
+    const netLabel = document.getElementById('net-label');
+    const netDot = document.getElementById('net-dot');
+    const authNetText = document.getElementById('auth-net-text');
+    const authNetDot = document.getElementById('auth-net-dot');
+
+    if (netLabel) netLabel.textContent = label;
+    if (netDot) netDot.classList.toggle('offline', !online);
+    if (authNetText) authNetText.textContent = label;
+    if (authNetDot) authNetDot.classList.toggle('offline', !online);
+  }
+
+  function setAuthMethod(method) {
+    currentAuthMethod = method;
+    const emailTab = document.getElementById('tab-auth-email');
+    const phoneTab = document.getElementById('tab-auth-phone');
+    const emailGroup = document.getElementById('field-email-group');
+    const phoneGroup = document.getElementById('field-phone-group');
+    const emailInput = document.getElementById('auth-email');
+    const phoneInput = document.getElementById('auth-phone');
+
+    if (method === 'email') {
+      emailTab.classList.add('active');
+      phoneTab.classList.remove('active');
+      emailGroup.style.display = 'block';
+      phoneGroup.style.display = 'none';
+      emailInput.required = true;
+      phoneInput.required = false;
+    } else {
+      phoneTab.classList.add('active');
+      emailTab.classList.remove('active');
+      phoneGroup.style.display = 'block';
+      emailGroup.style.display = 'none';
+      phoneInput.required = true;
+      emailInput.required = false;
+    }
+  }
+
+  function applySessionView() {
+    const authScreen = document.getElementById('auth-screen');
+    const appShell = document.getElementById('app-shell');
+    const chip = document.getElementById('session-user-chip');
+
+    if (activeSession && activeSession.identifier) {
+      authScreen.style.display = 'none';
+      appShell.style.display = 'block';
+      if (chip) {
+        chip.textContent = activeSession.identifier;
+      }
+      renderAll();
+      if (navigator.onLine && sbClient) {
+        flushPendingQueue().then(() => syncFromCloud());
+      }
+    } else {
+      authScreen.style.display = 'flex';
+      appShell.style.display = 'none';
+    }
+  }
+
+  function normalizePhoneToEmail(phoneOrId) {
+    const cleaned = phoneOrId.replace(/[^0-9A-Za-z]/g, '').toLowerCase();
+    return (cleaned || 'user') + '@id.skyfleet.local';
+  }
+
+  async function trySupabaseAuth(method, identifier, password, registerOnly) {
+    if (!sbClient || !navigator.onLine) return { user: null, error: null };
+    try {
+      const targetEmail = method === 'email' ? identifier : normalizePhoneToEmail(identifier);
+      const extraMeta = method === 'phone' ? { options: { data: { phone_or_id: identifier } } } : undefined;
+
+      if (registerOnly) {
+        const signUpRes = await sbClient.auth.signUp(
+          extraMeta ? { email: targetEmail, password, ...extraMeta } : { email: targetEmail, password }
+        );
+        if (!signUpRes.error && signUpRes.data && signUpRes.data.user) {
+          return { user: signUpRes.data.user, error: null };
+        }
+        return { user: null, error: signUpRes.error || null };
+      }
+
+      const signInRes = await sbClient.auth.signInWithPassword({ email: targetEmail, password });
+      if (!signInRes.error && signInRes.data && signInRes.data.user) {
+        return { user: signInRes.data.user, error: null };
+      }
+      return { user: null, error: signInRes.error || null };
+    } catch (e) {
+      return { user: null, error: e };
+    }
+  }
+
+  async function handleAuthLogin(e) {
+    e.preventDefault();
+    const emailVal = document.getElementById('auth-email').value.trim();
+    const phoneVal = document.getElementById('auth-phone').value.trim();
+    const passVal = document.getElementById('auth-passcode').value;
+    const confirmVal = document.getElementById('auth-passcode-confirm').value;
+    const statusEl = document.getElementById('auth-status-msg');
+    const identifier = currentAuthMethod === 'email' ? emailVal : phoneVal;
+    if (!identifier) return;
+
+    if (statusEl) statusEl.textContent = '';
+
+    const accountKey = currentAuthMethod + ':' + identifier.toLowerCase();
+
+    if (isRegisterMode) {
+      if (passVal !== confirmVal) {
+        if (statusEl) statusEl.textContent = t('err_pass_mismatch');
+        return;
+      }
+      const existingLocal = localAccounts.find(acc => acc.key === accountKey);
+      if (existingLocal) {
+        if (statusEl) statusEl.textContent = t('err_account_exists');
+        return;
+      }
+
+      const sbResult = await trySupabaseAuth(currentAuthMethod, identifier, passVal, true);
+      if (sbResult.error && sbResult.error.message && /already registered/i.test(sbResult.error.message)) {
+        if (statusEl) statusEl.textContent = t('err_account_exists');
+        return;
+      }
+
+      localAccounts.push({
+        key: accountKey,
+        method: currentAuthMethod,
+        identifier: identifier,
+        pass: passVal,
+        createdAt: new Date().toISOString()
+      });
+      saveLocalAccounts();
+
+      activeSession = {
+        method: currentAuthMethod,
+        identifier: identifier,
+        uid: sbResult.user ? sbResult.user.id : null,
+        loggedInAt: new Date().toISOString()
+      };
+      localStorage.setItem(SESSION_KEY, JSON.stringify(activeSession));
+      isRegisterMode = false;
+      syncAuthModeUI();
+      applySessionView();
+      showToast(t('msg_account_created'));
+      return;
+    }
+
+    const sbLoginResult = await trySupabaseAuth(currentAuthMethod, identifier, passVal, false);
+    const localMatch = localAccounts.find(acc => acc.key === accountKey && acc.pass === passVal);
+
+    if (!sbLoginResult.user && sbClient && navigator.onLine && !localMatch) {
+      if (statusEl && sbLoginResult.error && sbLoginResult.error.message) {
+        statusEl.textContent = sbLoginResult.error.message;
+        return;
+      }
+    }
+
+    activeSession = {
+      method: currentAuthMethod,
+      identifier: identifier,
+      uid: sbLoginResult.user ? sbLoginResult.user.id : null,
+      loggedInAt: new Date().toISOString()
+    };
+    localStorage.setItem(SESSION_KEY, JSON.stringify(activeSession));
+    applySessionView();
+    if (sbLoginResult.user) {
+      showToast('Supabase Auth OK');
+    }
+  }
+
+  function enterInstantDemo() {
+    activeSession = {
+      method: 'guest',
+      identifier: 'Demo',
+      uid: null,
+      loggedInAt: new Date().toISOString()
+    };
+    localStorage.setItem(SESSION_KEY, JSON.stringify(activeSession));
+    applySessionView();
+  }
+
+  async function logoutToLanding() {
+    if (sbClient) {
+      try { await sbClient.auth.signOut(); } catch (e) {}
+    }
+    activeSession = null;
+    localStorage.removeItem(SESSION_KEY);
+    document.getElementById('auth-passcode').value = '';
+    document.getElementById('auth-passcode-confirm').value = '';
+    document.getElementById('auth-status-msg').textContent = '';
+    isRegisterMode = false;
+    syncAuthModeUI();
+    applySessionView();
+  }
+
+  function attachOwnerIfNeeded(rows) {
+    if (!activeSession || !activeSession.uid) return rows;
+    return rows.map(row => ({ ...row, user_id: activeSession.uid }));
+  }
+
+  async function enqueueOrRun(op) {
+    if (!sbClient || !navigator.onLine) {
+      pendingQueue.push({ ...op, queuedAt: Date.now() });
+      savePendingQueue();
+      return;
+    }
+    try {
+      let res = null;
+      if (op.type === 'insert') {
+        res = await sbClient.from(op.table).insert(attachOwnerIfNeeded(op.payload));
+      } else if (op.type === 'delete') {
+        res = await sbClient.from(op.table).delete().eq('id', op.id);
+      } else if (op.type === 'upsert') {
+        res = await sbClient.from(op.table).upsert(attachOwnerIfNeeded(op.payload), { onConflict: 'id' });
+      }
+      if (res && res.error) {
+        pendingQueue.push({ ...op, queuedAt: Date.now() });
+        savePendingQueue();
+      } else if (op.successMsg) {
+        showToast(op.successMsg);
+      }
+    } catch (err) {
+      pendingQueue.push({ ...op, queuedAt: Date.now() });
+      savePendingQueue();
+    }
+  }
+
+  async function flushPendingQueue() {
+    if (!sbClient || !navigator.onLine || !pendingQueue.length) return;
+    const remaining = [];
+    for (const op of pendingQueue) {
+      try {
+        let res = null;
+        if (op.type === 'insert') {
+          res = await sbClient.from(op.table).insert(attachOwnerIfNeeded(op.payload));
+        } else if (op.type === 'delete') {
+          res = await sbClient.from(op.table).delete().eq('id', op.id);
+        } else if (op.type === 'upsert') {
+          res = await sbClient.from(op.table).upsert(attachOwnerIfNeeded(op.payload), { onConflict: 'id' });
+        }
+        if (res && res.error) {
+          remaining.push(op);
+        }
+      } catch (e) {
+        remaining.push(op);
+      }
+    }
+    pendingQueue = remaining;
+    savePendingQueue();
+  }
+
+  const defaultData = {
+    vehicles: [
+      { id: 'V1', plate: 'KMFX 123A', model: 'Boxer BM150', driver: 'Kamau Njoroge', phone: '0712 345 678', target: 1000 },
+      { id: 'V2', plate: 'KMGD 890C', model: 'TVS HLX 150', driver: 'Brian Ochieng', phone: '0722 987 654', target: 1000 },
+      { id: 'V3', plate: 'KMHA 451D', model: 'Captain 150', driver: 'Peter Mutua', phone: '0733 456 789', target: 1200 }
+    ],
+    remittances: [
+      { id: 'R1', date: todayStr, vehicleId: 'V1', expected: 1000, paid: 1000, mpesa: 'QK89A12B' },
+      { id: 'R2', date: todayStr, vehicleId: 'V2', expected: 1000, paid: 700, mpesa: 'QK89C44M' },
+      { id: 'R3', date: todayStr, vehicleId: 'V3', expected: 1200, paid: 0, mpesa: '-' }
+    ],
+    expenses: [
+      { id: 'E1', date: todayStr, vehicleId: 'V1', category: 'Vidange / Service', amount: 850 }
+    ]
+  };
+
+  let appData = JSON.parse(localStorage.getItem('skyfleet_data')) || JSON.parse(JSON.stringify(defaultData));
+  let sbConfig = JSON.parse(localStorage.getItem('skyfleet_sb_config')) || { url: '', key: '' };
+  let sbClient = null;
+
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.style.display = 'block';
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => { el.style.display = 'none'; }, 2500);
+  }
+
+  function initSupabaseClient() {
+    if (sbConfig.url && sbConfig.key && window.supabase) {
+      sbClient = window.supabase.createClient(sbConfig.url, sbConfig.key);
+      document.getElementById('mode-indicator').textContent = 'Cloud';
+      document.getElementById('mode-indicator').classList.add('cloud');
+      return true;
+    }
+    sbClient = null;
+    document.getElementById('mode-indicator').textContent = 'Local';
+    document.getElementById('mode-indicator').classList.remove('cloud');
+    return false;
+  }
+
+  async function saveSupabaseConfig(e) {
+    e.preventDefault();
+    const url = document.getElementById('sb-url').value.trim().replace(/\/+$/, '');
+    const key = document.getElementById('sb-key').value.trim();
+    if (!url || !key) return;
+    sbConfig = { url, key };
+    localStorage.setItem('skyfleet_sb_config', JSON.stringify(sbConfig));
+    if (initSupabaseClient()) {
+      await pushLocalToSupabase();
+      await syncFromCloud();
+      showToast('Supabase OK');
+    }
+  }
+
+  function disconnectSupabase() {
+    sbConfig = { url: '', key: '' };
+    localStorage.removeItem('skyfleet_sb_config');
+    document.getElementById('sb-url').value = '';
+    document.getElementById('sb-key').value = '';
+    initSupabaseClient();
+    renderAll();
+  }
+
+  async function pushLocalToSupabase() {
+    if (!sbClient) return;
+    if (appData.vehicles.length) {
+      await sbClient.from('vehicles').upsert(attachOwnerIfNeeded(appData.vehicles), { onConflict: 'id' });
+    }
+    if (appData.remittances.length) {
+      const rows = appData.remittances.map(r => ({
+        id: r.id, date: r.date, vehicle_id: r.vehicleId, expected: r.expected, paid: r.paid, mpesa: r.mpesa
+      }));
+      await sbClient.from('remittances').upsert(attachOwnerIfNeeded(rows), { onConflict: 'id' });
+    }
+    if (appData.expenses.length) {
+      const rows = appData.expenses.map(x => ({
+        id: x.id, date: x.date, vehicle_id: x.vehicleId, category: x.category, amount: x.amount
+      }));
+      await sbClient.from('expenses').upsert(attachOwnerIfNeeded(rows), { onConflict: 'id' });
+    }
+  }
+
+  async function syncFromCloud() {
+    if (!sbClient) {
+      renderAll();
+      return;
+    }
+    try {
+      const [vRes, rRes, eRes] = await Promise.all([
+        sbClient.from('vehicles').select('*').order('created_at', { ascending: true }),
+        sbClient.from('remittances').select('*').order('created_at', { ascending: false }),
+        sbClient.from('expenses').select('*').order('created_at', { ascending: false })
+      ]);
+      if (vRes.error || rRes.error || eRes.error) {
+        renderAll();
+        return;
+      }
+      appData.vehicles = vRes.data || [];
+      appData.remittances = (rRes.data || []).map(r => ({
+        id: r.id, date: r.date, vehicleId: r.vehicle_id, expected: r.expected, paid: r.paid, mpesa: r.mpesa
+      }));
+      appData.expenses = (eRes.data || []).map(x => ({
+        id: x.id, date: x.date, vehicleId: x.vehicle_id, category: x.category, amount: x.amount
+      }));
+      localStorage.setItem('skyfleet_data', JSON.stringify(appData));
+      renderAll();
+    } catch (err) {
+      renderAll();
+    }
+  }
+
+  function saveLocalOnly() {
+    localStorage.setItem('skyfleet_data', JSON.stringify(appData));
+    renderAll();
+  }
+
+  async function resetDemoData() {
+    appData = JSON.parse(JSON.stringify(defaultData));
+    saveLocalOnly();
+    if (sbClient) {
+      await pushLocalToSupabase();
+      await syncFromCloud();
+    }
+  }
+
+  function switchTab(tabId, btn) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.icon-tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(tabId).classList.add('active');
+    if (btn) btn.classList.add('active');
+  }
+
+  async function addVehicle(e) {
+    e.preventDefault();
+    const newVeh = {
+      id: 'V' + Date.now(),
+      plate: document.getElementById('veh-plate').value.trim().toUpperCase(),
+      model: document.getElementById('veh-model').value.trim(),
+      driver: document.getElementById('veh-driver').value.trim(),
+      phone: document.getElementById('veh-phone').value.trim(),
+      target: Number(document.getElementById('veh-target').value)
+    };
+    appData.vehicles.push(newVeh);
+    saveLocalOnly();
+    await enqueueOrRun({
+      type: 'insert',
+      table: 'vehicles',
+      payload: [newVeh],
+      successMsg: 'OK'
+    });
+    e.target.reset();
+    document.getElementById('veh-target').value = 1000;
+  }
+
+  async function deleteVehicle(id) {
+    appData.vehicles = appData.vehicles.filter(v => v.id !== id);
+    saveLocalOnly();
+    await enqueueOrRun({ type: 'delete', table: 'vehicles', id: id });
+  }
+
+  async function addRemittance(e) {
+    e.preventDefault();
+    const vehId = document.getElementById('rem-vehicle').value;
+    const veh = appData.vehicles.find(v => v.id === vehId);
+    if (!veh) return;
+    const newRem = {
+      id: 'R' + Date.now(),
+      date: document.getElementById('rem-date').value,
+      vehicleId: vehId,
+      expected: veh.target,
+      paid: Number(document.getElementById('rem-paid').value),
+      mpesa: document.getElementById('rem-mpesa').value.trim().toUpperCase()
+    };
+    appData.remittances.unshift(newRem);
+    saveLocalOnly();
+    await enqueueOrRun({
+      type: 'insert',
+      table: 'remittances',
+      payload: [{
+        id: newRem.id,
+        date: newRem.date,
+        vehicle_id: newRem.vehicleId,
+        expected: newRem.expected,
+        paid: newRem.paid,
+        mpesa: newRem.mpesa
+      }],
+      successMsg: 'M-Pesa OK'
+    });
+    e.target.reset();
+    document.getElementById('rem-date').value = todayStr;
+  }
+
+  async function deleteRemittance(id) {
+    appData.remittances = appData.remittances.filter(r => r.id !== id);
+    saveLocalOnly();
+    await enqueueOrRun({ type: 'delete', table: 'remittances', id: id });
+  }
+
+  async function addExpense(e) {
+    e.preventDefault();
+    const newExp = {
+      id: 'E' + Date.now(),
+      date: document.getElementById('exp-date').value,
+      vehicleId: document.getElementById('exp-vehicle').value,
+      category: document.getElementById('exp-category').value,
+      amount: Number(document.getElementById('exp-amount').value)
+    };
+    appData.expenses.unshift(newExp);
+    saveLocalOnly();
+    await enqueueOrRun({
+      type: 'insert',
+      table: 'expenses',
+      payload: [{
+        id: newExp.id,
+        date: newExp.date,
+        vehicle_id: newExp.vehicleId,
+        category: newExp.category,
+        amount: newExp.amount
+      }],
+      successMsg: 'OK'
+    });
+    e.target.reset();
+    document.getElementById('exp-date').value = todayStr;
+  }
+
+  async function deleteExpense(id) {
+    appData.expenses = appData.expenses.filter(x => x.id !== id);
+    saveLocalOnly();
+    await enqueueOrRun({ type: 'delete', table: 'expenses', id: id });
+  }
+
+  function getStatusBadge(expected, paid) {
+    if (paid >= expected) return '<span class="status-pill paid">' + t('st_paid') + '</span>';
+    if (paid > 0) return '<span class="status-pill partial">' + t('st_partial') + '</span>';
+    return '<span class="status-pill unpaid">' + t('st_unpaid') + '</span>';
+  }
+
+  const trashIconSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>`;
+
+  function renderAll() {
+    const remSel = document.getElementById('rem-vehicle');
+    const expSel = document.getElementById('exp-vehicle');
+    remSel.innerHTML = '';
+    expSel.innerHTML = '';
+    appData.vehicles.forEach(v => {
+      remSel.innerHTML += `<option value="${v.id}">${v.plate} (${v.target} KES)</option>`;
+      expSel.innerHTML += `<option value="${v.id}">${v.plate}</option>`;
+    });
+
+    const totalExpected = appData.remittances.reduce((sum, r) => sum + Number(r.expected || 0), 0);
+    const totalCollected = appData.remittances.reduce((sum, r) => sum + Number(r.paid || 0), 0);
+    const totalArrears = Math.max(0, totalExpected - totalCollected);
+    const totalExpenses = appData.expenses.reduce((sum, x) => sum + Number(x.amount || 0), 0);
+    const netProfit = totalCollected - totalExpenses;
+
+    document.getElementById('kpi-collected').textContent = totalCollected.toLocaleString() + ' KES';
+    document.getElementById('kpi-expected-sub').textContent = totalExpected.toLocaleString() + ' KES';
+    document.getElementById('kpi-arrears').textContent = totalArrears.toLocaleString() + ' KES';
+    document.getElementById('kpi-expenses').textContent = totalExpenses.toLocaleString() + ' KES';
+    document.getElementById('kpi-profit').textContent = netProfit.toLocaleString() + ' KES';
+    document.getElementById('kpi-vehicles-count').textContent = appData.vehicles.length;
+
+    const dashBody = document.getElementById('dashboard-table-body');
+    const remBody = document.getElementById('remittances-table-body');
+    dashBody.innerHTML = '';
+    remBody.innerHTML = '';
+
+    appData.remittances.forEach(r => {
+      const v = appData.vehicles.find(item => item.id === r.vehicleId) || { plate: '-', driver: '-' };
+      const diff = Math.max(0, Number(r.expected || 0) - Number(r.paid || 0));
+      const badge = getStatusBadge(Number(r.expected || 0), Number(r.paid || 0));
+
+      dashBody.innerHTML += `
+        <tr>
+          <td>${r.date}</td>
+          <td><strong>${v.plate}</strong></td>
+          <td>${v.driver}</td>
+          <td>${Number(r.expected || 0).toLocaleString()}</td>
+          <td>${Number(r.paid || 0).toLocaleString()}</td>
+          <td style="color:${diff > 0 ? 'var(--danger)' : 'inherit'}; font-weight:600;">${diff.toLocaleString()}</td>
+          <td><code>${r.mpesa}</code></td>
+          <td>${badge}</td>
+        </tr>`;
+
+      remBody.innerHTML += `
+        <tr>
+          <td>${r.date}</td>
+          <td><strong>${v.plate}</strong></td>
+          <td>${v.driver}</td>
+          <td>${Number(r.expected || 0).toLocaleString()}</td>
+          <td>${Number(r.paid || 0).toLocaleString()}</td>
+          <td>${diff.toLocaleString()}</td>
+          <td><code>${r.mpesa}</code></td>
+          <td>${badge}</td>
+          <td><button type="button" class="icon-action-danger" onclick="deleteRemittance('${r.id}')" aria-label="Supprimer">${trashIconSvg}</button></td>
+        </tr>`;
+    });
+
+    const fleetBody = document.getElementById('fleet-table-body');
+    fleetBody.innerHTML = '';
+    appData.vehicles.forEach(v => {
+      fleetBody.innerHTML += `
+        <tr>
+          <td><strong>${v.plate}</strong></td>
+          <td>${v.model}</td>
+          <td>${v.driver}</td>
+          <td>${v.phone}</td>
+          <td>${Number(v.target || 0).toLocaleString()}</td>
+          <td><button type="button" class="icon-action-danger" onclick="deleteVehicle('${v.id}')" aria-label="Supprimer">${trashIconSvg}</button></td>
+        </tr>`;
+    });
+
+    const expBody = document.getElementById('expenses-table-body');
+    expBody.innerHTML = '';
+    appData.expenses.forEach(x => {
+      const v = appData.vehicles.find(item => item.id === x.vehicleId) || { plate: '-' };
+      expBody.innerHTML += `
+        <tr>
+          <td>${x.date}</td>
+          <td><strong>${v.plate}</strong></td>
+          <td>${x.category}</td>
+          <td>${Number(x.amount || 0).toLocaleString()}</td>
+          <td><button type="button" class="icon-action-danger" onclick="deleteExpense('${x.id}')" aria-label="Supprimer">${trashIconSvg}</button></td>
+        </tr>`;
+    });
+  }
+
+  document.getElementById('rem-date').value = todayStr;
+  document.getElementById('exp-date').value = todayStr;
+  document.getElementById('sb-url').value = sbConfig.url || '';
+  document.getElementById('sb-key').value = sbConfig.key || '';
+
+  window.addEventListener('online', async () => {
+    updateNetworkStatusUI();
+    await flushPendingQueue();
+    if (sbClient) await syncFromCloud();
+  });
+
+  window.addEventListener('offline', () => {
+    updateNetworkStatusUI();
+  });
+
+  setInterval(async () => {
+    updateNetworkStatusUI();
+    if (navigator.onLine && sbClient && pendingQueue.length > 0) {
+      await flushPendingQueue();
+    }
+  }, 15000);
+
+  setLanguage(currentLang);
+  updateNetworkStatusUI();
+  initSupabaseClient();
+  applySessionView();
+</script>
+
+
+</body></html>
